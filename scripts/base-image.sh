@@ -115,7 +115,7 @@ candidates="$(jq -r '
 
 image_layers="$(oras manifest fetch "$repo@$image_digest" | jq -r '.layers[].digest')"
 image_layer_count="$(grep -c . <<<"$image_layers" || true)"
-log "image $repo@$image_digest ($(jq -r '[.os, .architecture, .variant // empty] | join("/")' <<<"$platform")) has $image_layer_count layers"
+log "image $repo@${image_ref#*@}: its $(jq -r '[.os, .architecture, .variant // empty] | join("/")' <<<"$platform") image ${image_digest:0:19}… has $image_layer_count layers"
 log "provenance names $(grep -c . <<<"$candidates") images; a base is one whose layers the image's start with"
 
 # fetch_manifest prints the manifest of name@digest, reading Docker Hub images from its mirror
