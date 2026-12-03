@@ -140,9 +140,10 @@ The step runs after the image is signed and its SBOM attested, and never fails t
   index, has no provenance (provenance disabled, or the `docker` build driver), no named image is
   a base of it (`FROM scratch`), or two different images fit equally well (`FROM` an image that
   only adds labels).
-- Any other failure is a warning and no attestation: an unreachable registry, or a named image
-  that cannot be read and might be the base. A guess could attest the wrong base.
-- Finding the base is cut off after 2 minutes and attesting it after 5.
+- Any other failure is a warning and no attestation: an unreachable registry, or any named image
+  that cannot be read, since it might be the base. A guess could attest the wrong base.
+- Finding the base is cut off after 2 minutes and attesting it after 5. `scripts/deadline.sh`
+  stops the command and every process it started, so no `oras` or `cosign` outlives the step.
 
 ### Performance Optimization
 

@@ -187,12 +187,13 @@ assert_eq "unreadable candidate exit" "$exit_status" 1
 [ ! -e "$predicate" ] || fail "unreadable candidate: attested a shorter match"
 ok "unreadable candidate that might be the base: error, nothing attested"
 
-# It cannot be when the match covers every layer of the image.
+# Even when the match covers every layer: the unreadable one could have the same layers.
 built "$private" 510 513 "$amd64" "[$distroless_m, $private_base]"
 image "$private" 513 1
 run "$private@$(sha 510)"
-assert_eq "unreadable, full match exit" "$exit_status" 0
-ok "unreadable candidate, but a base covers every layer: attested"
+assert_eq "unreadable, full match exit" "$exit_status" 1
+[ ! -e "$predicate" ] || fail "unreadable candidate, full match: attested a possibly wrong base"
+ok "unreadable candidate, even with a full match: error, nothing attested"
 
 # The same image under two tags: that image, without a tag.
 tags=europe-north1-docker.pkg.dev/nais-io/team/tags

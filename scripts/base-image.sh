@@ -21,8 +21,9 @@
 #   0  the predicate was written
 #   3  the base image cannot be known: the image has no BuildKit provenance, no image the
 #      provenance names is its base (FROM scratch), or two different images fit equally well
-#   *  an error, such as an unreachable registry or a candidate that could not be read and might
-#      have been the base. Nothing is written: guessing would attest the wrong base.
+#   *  an error, such as an unreachable registry or a candidate that could not be read. Any
+#      unreadable candidate is an error, even when another covers every layer: it could have the
+#      same layers and be the real FROM. Nothing is written: guessing would attest the wrong base.
 #
 # Needs oras and jq, and credentials for private images in the docker config oras reads.
 
@@ -160,9 +161,9 @@ while IFS='|' read -r name tag digest; do
   base_layer_count="$count"
 done <<<"$candidates"
 
-# An unreadable candidate could have more matching layers than the base found, unless that base
-# already accounts for every layer.
-if ((${#unreadable[@]} > 0 && base_layer_count < image_layer_count)); then
+# An unreadable candidate might be the base: it could match more layers than the base found, or
+# the same layers with different metadata (FROM an image that only adds labels).
+if ((${#unreadable[@]} > 0)); then
   fail "could not read ${unreadable[*]}, which might be the base image"
 fi
 ((${#bases[@]} > 0)) || unknown "no image the provenance names is a base of the image (FROM scratch?)"

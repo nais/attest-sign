@@ -281,18 +281,13 @@ runs:
         PREDICATE: ${{ runner.temp }}/base-image.json
       shell: 'bash'
       run: |
-        # deadline runs a command, killing it after the given seconds. perl's alarm survives exec,
-        # unlike coreutils timeout it is on every runner.
-        deadline() {
-          local seconds="$1"
-          shift
-          perl -e 'alarm shift; exec @ARGV or die "exec $ARGV[0]: $!\n"' "$seconds" "$@"
-        }
+        # deadline.sh stops the command and every process it started once the time is up.
+        deadline="$GITHUB_ACTION_PATH/scripts/deadline.sh"
 
         # Exit statuses are documented in scripts/base-image.sh: 3 means the base cannot be known.
         status=0
         echo "::group::Find base image"
-        deadline 120 bash "$GITHUB_ACTION_PATH/scripts/base-image.sh" "$IMAGE_REF" "$PREDICATE" || status=$?
+        bash "$deadline" 120 bash "$GITHUB_ACTION_PATH/scripts/base-image.sh" "$IMAGE_REF" "$PREDICATE" || status=$?
         echo "::endgroup::"
         case "$status" in
           0) ;;
@@ -300,7 +295,7 @@ runs:
           *) echo "::warning::Base image not attested: finding it failed (exit status $status)."; exit 0 ;;
         esac
 
-        if ! deadline 300 bash -c 'source "$1/scripts/retry.sh"; shift; retry "$@"' _ "$GITHUB_ACTION_PATH" \
+        if ! bash "$deadline" 300 bash -c 'source "$1/scripts/retry.sh"; shift; retry "$@"' _ "$GITHUB_ACTION_PATH" \
             cosign attest --yes --predicate "$PREDICATE" --type https://nais.io/attestations/base-image/v1 "$IMAGE_REF"; then
           echo "::warning::Base image not attested: cosign failed."
           exit 0

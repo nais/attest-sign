@@ -127,7 +127,7 @@ jobs:
         run: bash test/lint-sbom-test.sh
 
   base-image-script:
-    name: Base image script
+    name: Base image scripts
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -139,6 +139,9 @@ jobs:
 
       - name: base-image.sh
         run: bash test/base-image-test.sh
+
+      - name: deadline.sh
+        run: bash test/deadline-test.sh
 
   trivy-install:
     name: Trivy cold installation
