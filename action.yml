@@ -22,6 +22,12 @@ inputs:
       error normalizes it and fails the build on a schema error or a lint problem (a broken dependency graph); advisory notes - components sharing a purl, an unreviewed spec version - never fail,
       off skips normalization and checking entirely (SBOM merge still runs if additional_sboms is set).
     default: 'warn'
+  base_image:
+    description: |
+      attest the image's base image (its final FROM), found in the SLSA provenance BuildKit attaches.
+      Best effort: an image whose base cannot be known (no provenance, FROM scratch) is not
+      attested, and the build never fails or waits more than a few minutes because of it.
+    default: 'true'
   trivy_java_db_repositories:
     description: 'specify the --java-db-repository strings for Trivy'
     default: "europe-north1-docker.pkg.dev/nais-io/github-ptc/aquasecurity/trivy-java-db:1,public.ecr.aws/aquasecurity/trivy-java-db,ghcr.io/aquasecurity/trivy-java-db:1"
@@ -29,6 +35,9 @@ outputs:
   sbom:
     description: 'SBOM.json in cyclonedx format'
     value: ${{ steps.set-outputs.outputs.SBOM }}
+  base_image:
+    description: 'the attested base image as JSON ({"name", "tag", "digest"}), empty if none was attested'
+    value: ${{ steps.base-image.outputs.base_image }}
 runs:
   using: 'composite'
   steps:
@@ -258,25 +267,42 @@ runs:
 
         cosign version
 
-        retry() {
-          local -r max_attempts=3
-          local attempt=1
-          local delay=5
-          until "$@"; do
-            if (( attempt >= max_attempts )); then
-              echo "cosign failed after ${max_attempts} attempts: $*" >&2
-              return 1
-            fi
-            echo "cosign failed (attempt ${attempt}/${max_attempts}); retrying in ${delay}s..." >&2
-            sleep "$delay"
-            attempt=$(( attempt + 1 ))
-            delay=$(( delay * 3 ))
-          done
-        }
-
+        source "$GITHUB_ACTION_PATH/scripts/retry.sh"
         retry cosign sign --yes "${image_ref}" \
           && retry cosign attest --yes --predicate "$sbom" --type cyclonedx "${image_ref}"
 
+    # Best effort: the image is already signed and its SBOM attested, and the base image is extra
+    # information, so nothing here fails the build, and deadlines keep a hanging registry or
+    # Sigstore from stalling it.
+    - name: 'Attest base image'
+      if: ${{ inputs.base_image == 'true' }}
+      id: base-image
+      env:
+        IMAGE_REF: ${{ inputs.image_ref }}
+        PREDICATE: ${{ runner.temp }}/base-image.json
+      shell: 'bash'
+      run: |
+        # deadline.sh stops the command and every process it started once the time is up.
+        deadline="$GITHUB_ACTION_PATH/scripts/deadline.sh"
+
+        # Exit statuses are documented in scripts/base-image.sh: 3 means the base cannot be known.
+        status=0
+        echo "::group::Find base image"
+        bash "$deadline" 120 bash "$GITHUB_ACTION_PATH/scripts/base-image.sh" "$IMAGE_REF" "$PREDICATE" || status=$?
+        echo "::endgroup::"
+        case "$status" in
+          0) ;;
+          3) echo "::notice::Base image not attested: it cannot be known from the build provenance."; exit 0 ;;
+          *) echo "::warning::Base image not attested: finding it failed (exit status $status)."; exit 0 ;;
+        esac
+
+        if ! bash "$deadline" 300 bash -c 'source "$1/scripts/retry.sh"; shift; retry "$@"' _ "$GITHUB_ACTION_PATH" \
+            cosign attest --yes --predicate "$PREDICATE" --type https://nais.io/attestations/base-image/v1 "$IMAGE_REF"; then
+          echo "::warning::Base image not attested: cosign failed."
+          exit 0
+        fi
+        echo "Attested base image: $(jq -c . "$PREDICATE")"
+        echo "base_image=$(jq -c . "$PREDICATE")" >> "$GITHUB_OUTPUT"
 
     - name: Set outputs
       env:

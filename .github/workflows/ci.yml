@@ -81,6 +81,26 @@ jobs:
             exit 1
           fi
 
+      - name: Verify base image attestation
+        env:
+          BASE_IMAGE: ${{ steps.attest_sign.outputs.base_image }}
+          IMAGE_REF: ${{ steps.docker_build_push.outputs.image }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # test/Dockerfile is FROM a pinned alpine.
+          want='{"name":"docker.io/library/alpine","tag":"3.24.4","digest":"sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"}'
+          if [ "$(jq -c . <<<"$BASE_IMAGE")" != "$want" ]; then
+            echo "Expected base_image output $want, got '$BASE_IMAGE'."
+            exit 1
+          fi
+
+          cosign verify-attestation --type https://nais.io/attestations/base-image/v1 \
+            --certificate-identity-regexp "^https://github.com/${REPOSITORY}/" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE_REF" | jq -r .payload | base64 -d | jq -e --argjson want "$want" '.predicate == $want'
+
       - name: Export image ref
         id: image_ref
         run: |
@@ -105,6 +125,23 @@ jobs:
 
       - name: lint-sbom.sh
         run: bash test/lint-sbom-test.sh
+
+  base-image-script:
+    name: Base image scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7.0.1
+
+      - name: base-image.sh
+        run: bash test/base-image-test.sh
+
+      - name: deadline.sh
+        run: bash test/deadline-test.sh
 
   trivy-install:
     name: Trivy cold installation
