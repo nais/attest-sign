@@ -34,6 +34,9 @@ readonly runtime_os=linux runtime_arch=amd64
 readonly max_provenance_bytes=$((4 * 1024 * 1024))
 readonly docker_hub_mirror=mirror.gcr.io
 
+# log reports progress on stderr; stdout carries only the result.
+log() { echo "base-image: $1" >&2; }
+
 fail() {
   echo "base-image: $1" >&2
   exit 1
@@ -112,6 +115,8 @@ candidates="$(jq -r '
 
 image_layers="$(oras manifest fetch "$repo@$image_digest" | jq -r '.layers[].digest')"
 image_layer_count="$(grep -c . <<<"$image_layers" || true)"
+log "image $repo@$image_digest ($(jq -r '[.os, .architecture, .variant // empty] | join("/")' <<<"$platform")) has $image_layer_count layers"
+log "provenance names $(grep -c . <<<"$candidates") images; a base is one whose layers the image's start with"
 
 # fetch_manifest prints the manifest of name@digest, reading Docker Hub images from its mirror
 # when the mirror has them.
@@ -137,13 +142,19 @@ layers() {
 # The bases found: every candidate whose layers are the longest prefix of the image's.
 bases=() base_layer_count=0 unreadable=()
 while IFS='|' read -r name tag digest; do
+  label="$name${tag:+:$tag}@${digest:0:19}…"
   if ! candidate_layers="$(layers "$name" "$digest")"; then
+    log "  $label: could not be read"
     unreadable+=("$name@$digest")
     continue
   fi
   count="$(grep -c . <<<"$candidate_layers" || true)"
-  ((count > 0 && count >= base_layer_count)) || continue
-  [ "$(head -n "$count" <<<"$image_layers")" = "$candidate_layers" ] || continue
+  if ((count == 0)) || [ "$(head -n "$count" <<<"$image_layers")" != "$candidate_layers" ]; then
+    log "  $label: $count layers, not a base"
+    continue
+  fi
+  log "  $label: $count layers, a base"
+  ((count >= base_layer_count)) || continue
   ((count == base_layer_count)) || bases=()
   bases+=("$name|$tag|$digest")
   base_layer_count="$count"

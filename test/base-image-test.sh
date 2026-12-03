@@ -128,6 +128,7 @@ run() {
 }
 
 base() { jq -c . "$predicate"; }
+ok() { echo "ok: $1"; }
 want() { jq -nc --arg name "$1" --arg tag "$2" --arg digest "$(sha "$3")" '{name: $name, tag: $tag, digest: $digest}'; }
 
 # The longest prefix wins, the arm64 image is ignored, a digest-only base has no tag, Docker Hub
@@ -140,6 +141,7 @@ assert_eq "app exit" "$exit_status" 0
 assert_eq "app base" "$(base)" "$(want ghcr.io/navikt/app-base "" 20)"
 grep -q "^mirror.gcr.io/library/golang@" "$registry/fetched" || fail "golang not read through the mirror"
 if grep -q "^docker.io/" "$registry/fetched"; then fail "Docker Hub read although the mirror has the image"; fi
+ok "longest prefix wins; arm64 ignored; digest-only base has no tag; Docker Hub read via mirror"
 
 # A registry with a port; a base read from an index for the image's platform keeps its tag.
 lean=localhost:5000/team/lean
@@ -148,6 +150,7 @@ image "$lean" 203 1 4
 run "$lean:2@$(sha 200)"
 assert_eq "port exit" "$exit_status" 0
 assert_eq "port base" "$(base)" "$(want "$distroless" nonroot 10)"
+ok "registry with a port; base from a multi-platform index keeps its tag"
 
 # An arm64/v8 image without an amd64 one, against a base that leaves the variant out.
 arm=europe-north1-docker.pkg.dev/nais-io/team/arm
@@ -156,6 +159,7 @@ image "$arm" 303 99 5
 run "$arm@$(sha 300)"
 assert_eq "arm64 exit" "$exit_status" 0
 assert_eq "arm64 base" "$(base)" "$(want "$distroless" nonroot 10)"
+ok "arm64/v8 image without amd64 matches a base without variant"
 
 # FROM scratch: the provenance names only the builder.
 scratch=europe-north1-docker.pkg.dev/nais-io/team/scratch
@@ -165,11 +169,13 @@ run "$scratch@$(sha 400)"
 assert_eq "scratch exit" "$exit_status" "$exit_unknown"
 [ ! -e "$predicate" ] || fail "scratch: wrote a predicate"
 grep -q "scratch" "$registry/stderr" || fail "scratch: reason not given"
+ok "FROM scratch: unknown, with a reason"
 
 # A single manifest has no BuildKit attestations.
 image "$scratch" 410 1 2
 run "$scratch@$(sha 410)"
 assert_eq "single manifest exit" "$exit_status" "$exit_unknown"
+ok "single manifest (no provenance): unknown"
 
 # A candidate that cannot be read might be the base when the match found is shorter: an error.
 private=europe-north1-docker.pkg.dev/nais-io/team/private
@@ -179,12 +185,14 @@ image "$private" 503 1 2 3
 run "$private@$(sha 500)"
 assert_eq "unreadable candidate exit" "$exit_status" 1
 [ ! -e "$predicate" ] || fail "unreadable candidate: attested a shorter match"
+ok "unreadable candidate that might be the base: error, nothing attested"
 
 # It cannot be when the match covers every layer of the image.
 built "$private" 510 513 "$amd64" "[$distroless_m, $private_base]"
 image "$private" 513 1
 run "$private@$(sha 510)"
 assert_eq "unreadable, full match exit" "$exit_status" 0
+ok "unreadable candidate, but a base covers every layer: attested"
 
 # The same image under two tags: that image, without a tag.
 tags=europe-north1-docker.pkg.dev/nais-io/team/tags
@@ -193,6 +201,7 @@ image "$tags" 713 1 2 3
 run "$tags@$(sha 710)"
 assert_eq "two tags exit" "$exit_status" 0
 assert_eq "two tags base" "$(base)" "$(want ghcr.io/navikt/app-base "" 20)"
+ok "same image under two tags: attested without a tag"
 
 # Two images with the same layers, as FROM an image that only adds labels: unknown.
 image ghcr.io/navikt/labelled 700 1 2
@@ -200,15 +209,18 @@ built "$tags" 720 723 "$amd64" "[$app_base, $(material "ghcr.io/navikt/labelled@
 image "$tags" 723 1 2 3
 run "$tags@$(sha 720)"
 assert_eq "same layers exit" "$exit_status" "$exit_unknown"
+ok "different images with the same layers: unknown"
 
 # A provenance layer without a size is refused rather than read unbounded.
 built --no-size "$tags" 730 733 "$amd64" "[$app_base]"
 image "$tags" 733 1 2 3
 run "$tags@$(sha 730)"
 assert_eq "no size exit" "$exit_status" 1
+ok "provenance layer without a size: refused"
 
 # A reference without a digest is refused.
 run "$app:1.0"
 assert_eq "tag only exit" "$exit_status" 1
+ok "reference without a digest: refused"
 
 echo "PASS: base-image.sh tests"
