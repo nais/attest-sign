@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.10](https://github.com/nais/attest-sign/compare/v2.1.9...v2.1.10) (2026-12-09)
+
+
+### Dependencies
+
+* **deps:** bump alpine in /test in the all-deps group ([#145](https://github.com/nais/attest-sign/issues/145)) ([dd233be](https://github.com/nais/attest-sign/commit/dd233be6b4ec4be68e354c470cfa62a499aa3855))
+* **deps:** bump the all-deps group with 3 updates ([#142](https://github.com/nais/attest-sign/issues/142)) ([39a51ee](https://github.com/nais/attest-sign/commit/39a51ee477f9a898fd8474c54cf219aa1f956e82))
+
 ## [2.1.9](https://github.com/nais/attest-sign/compare/v2.1.8...v2.1.9) (2026-11-26)
 
 
