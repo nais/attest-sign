@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.13](https://github.com/nais/attest-sign/compare/v2.1.12...v2.1.13) (2026-12-15)
+
+
+### Bug Fixes
+
+* **sbom:** stop normalizing SBOMs before attestation ([#148](https://github.com/nais/attest-sign/issues/148)) ([74b5706](https://github.com/nais/attest-sign/commit/74b57061c02abf4d31f448b6d81b5b3b9188ac1c))
+
 ## [2.1.12](https://github.com/nais/attest-sign/compare/v2.1.11...v2.1.12) (2026-12-15)
 
 
