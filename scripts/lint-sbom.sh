@@ -6,12 +6,8 @@
 #   PROBLEM - makes the BOM invalid or the dependency graph broken; fails the
 #             build in error mode (schema validation, dangling dependency refs).
 #   NOTE    - real Trivy output legitimately produces these; reported for
-#             visibility but never fails the build (multiple components sharing
-#             a purl, which Trivy emits for packages with more than one parent
-#             and which strict consumers such as Dependency-Track may reject;
-#             CycloneDX spec versions this script has not been vetted against).
-#
-# Read-only; run scripts/normalize-sbom.sh first to fix what can be fixed.
+#             visibility but never fails the build (shared purls and unreviewed
+#             CycloneDX spec versions).
 #
 # Usage: lint-sbom.sh <sbom.json> [error|warn|off]
 #   warn (default) - report findings, exit zero
@@ -106,7 +102,7 @@ report_lines problem "LINT: dependency graph references unknown bom-ref(s):" "$d
 check dupe_purls "shared-purl" '
   [.components[]? | .purl | select(type == "string" and . != "")]
   | group_by(.) | map(select(length > 1) | .[0]) | .[]'
-report_lines note "NOTE: multiple components share a purl (Trivy emits these for multi-parent packages; strict consumers such as Dependency-Track may reject them):" "$dupe_purls"
+report_lines note "NOTE: multiple components share a purl (Trivy emits these for multi-parent packages):" "$dupe_purls"
 
 if [ "$problems" -eq 0 ]; then
   echo "lint-sbom: no problems (mode: $mode)"
