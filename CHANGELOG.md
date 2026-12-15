@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.12](https://github.com/nais/attest-sign/compare/v2.1.11...v2.1.12) (2026-12-15)
+
+
+### Dependencies
+
+* **deps:** bump Cosign to v3.1.6 ([#149](https://github.com/nais/attest-sign/issues/149)) ([a20b534](https://github.com/nais/attest-sign/commit/a20b53420ec95d2af2acddf0ffc7b252691738dd))
+
 ## [2.1.11](https://github.com/nais/attest-sign/compare/v2.1.10...v2.1.11) (2026-12-15)
 
 
