@@ -95,7 +95,7 @@ Use this when you want one combined CycloneDX SBOM with both image dependencies 
 3. **SBOM Generation**: Uses a pinned Trivy release to scan the image and generate a CycloneDX SBOM unless one is provided
 4. **SBOM Merge**: Merges the primary SBOM with any extra CycloneDX SBOM files if `additional_sboms` is set
 5. **SBOM Validation**: Unless `sbom_check: off`, runs CycloneDX schema validation and lint checks without rewriting the final SBOM. Schema errors and unknown dependency references fail the build in `error` mode. In `warn` mode the findings are reported and the SBOM is attested as-is. Shared `purl` values and CycloneDX versions outside the reviewed range (1.4–1.7) are advisory notes. Duplicate `bom-ref` values are not repaired and may go undetected by these checks.
-6. **Security Signing**: Uses cosign (v3.1.4) to sign the image and create attestations with the final SBOM
+6. **Security Signing**: Uses cosign (v3.1.6) to sign the image and create attestations with the final SBOM
 7. **Output**: Returns the final SBOM path for downstream use
 
 Trivy is installed directly from GitHub Releases and checked against pinned SHA-256 hashes before installation. This is a temporary workaround for the upstream installer's `get.trivy.dev` dependency. Installation and scan failures still fail the build. When updating Trivy, change only the version and both architecture hashes in `scripts/trivy-release.sh`.
