@@ -102,7 +102,7 @@ report_lines problem "LINT: dependency graph references unknown bom-ref(s):" "$d
 check dupe_purls "shared-purl" '
   [.components[]? | .purl | select(type == "string" and . != "")]
   | group_by(.) | map(select(length > 1) | .[0]) | .[]'
-report_lines note "NOTE: multiple components share a purl (Trivy emits these for multi-parent packages; strict consumers such as Dependency-Track may reject them):" "$dupe_purls"
+report_lines note "NOTE: multiple components share a purl (Trivy emits these for multi-parent packages):" "$dupe_purls"
 
 if [ "$problems" -eq 0 ]; then
   echo "lint-sbom: no problems (mode: $mode)"
