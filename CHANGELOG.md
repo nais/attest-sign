@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.14](https://github.com/nais/attest-sign/compare/v2.1.13...v2.1.14) (2026-12-15)
+
+
+### Dependencies
+
+* **deps:** bump the all-deps group with 2 updates ([#152](https://github.com/nais/attest-sign/issues/152)) ([00379e3](https://github.com/nais/attest-sign/commit/00379e33569abb23b815b62f07b0a0e97280ff1d))
+
 ## [2.1.13](https://github.com/nais/attest-sign/compare/v2.1.12...v2.1.13) (2026-12-15)
 
 
