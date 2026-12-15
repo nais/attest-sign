@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.11](https://github.com/nais/attest-sign/compare/v2.1.10...v2.1.11) (2026-12-15)
+
+
+### Dependencies
+
+* **deps:** bump Trivy to v0.77.0 ([#146](https://github.com/nais/attest-sign/issues/146)) ([7a03458](https://github.com/nais/attest-sign/commit/7a03458e3476182770f29350528ab0314d5e2c58))
+
 ## [2.1.10](https://github.com/nais/attest-sign/compare/v2.1.9...v2.1.10) (2026-12-09)
 
 
